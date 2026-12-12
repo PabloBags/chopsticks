@@ -1,6 +1,4 @@
-# Chopsticks
-
-        .data
+.data
 hands:   .word 1, 1, 1, 1
 welcome: .asciiz "Welcome to Chopsticks!\n\n"
 turn1:   .asciiz "Player 1 (bottom)'s Turn:\n"
@@ -23,12 +21,11 @@ main:
         li   $s0, 0
 
 loop:
-        
         la   $s2, hands
         addi $s3, $s2, 8
         la   $a0, turn1
         beq  $s0, $zero, ask
-        la   $s3, hands
+        move $s3, $s2
         addi $s2, $s3, 8
         la   $a0, turn2
 ask:
@@ -41,14 +38,12 @@ ask:
         li   $t0, 1
         bne  $v0, $t0, attack
 
-        
         lw   $t1, 0($s2)
         lw   $t2, 4($s2)
         beq  $t1, $zero, split
         bne  $t2, $zero, bad
-        move $t2, $t1
 split:
-        beq  $t2, $zero, bad
+        add  $t2, $t2, $t1
         andi $t3, $t2, 1
         bne  $t3, $zero, bad
         srl  $t2, $t2, 1
@@ -57,8 +52,9 @@ split:
         j    done
 
 attack:
-        # 2 -> offset 0 (left), 3 -> offset 4 (right)
         addi $t0, $v0, -2
+        sltiu $t3, $t0, 2
+        beq  $t3, $zero, bad
         sll  $t0, $t0, 2
         add  $t0, $t0, $s2
         lw   $t1, 0($t0)
@@ -70,23 +66,25 @@ attack:
         li   $v0, 5
         syscall
         addi $t0, $v0, -2
+        sltiu $t3, $t0, 2
+        beq  $t3, $zero, bad
         sll  $t0, $t0, 2
         add  $t0, $t0, $s3
         lw   $t2, 0($t0)
         beq  $t2, $zero, bad
 
         add  $t2, $t2, $t1
-        li   $t3, 5
-        div  $t2, $t3
-        mfhi $t2
+        slti $t3, $t2, 5
+        bne  $t3, $zero, save
+        addi $t2, $t2, -5
+save:
         sw   $t2, 0($t0)
 
 done:
         jal  board
-        # check if other player is out
         lw   $t1, 0($s3)
         lw   $t2, 4($s3)
-        add  $t1, $t1, $t2
+        or   $t1, $t1, $t2
         beq  $t1, $zero, win
         xori $s0, $s0, 1
         j    loop
@@ -108,7 +106,7 @@ end:
         li   $v0, 10
         syscall
 
-
+board:
         la   $t4, hands
         li   $v0, 1
         lw   $a0, 12($t4)
